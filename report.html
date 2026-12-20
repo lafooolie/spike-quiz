@@ -1,0 +1,91 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Rapport Spike – spike_v5_all</title>
+<style>:root{--bg:#fff;--fg:#1a1a1a;--bd:#ccc}@media(prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#eee;--bd:#444}}
+body{background:var(--bg);color:var(--fg);font:15px system-ui;max-width:1100px;margin:auto;padding:20px}
+table{border-collapse:collapse;margin:8px 0;display:block;overflow-x:auto}td,th{border:1px solid var(--bd);padding:4px 10px;text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+button{padding:8px 14px;margin:4px}h2{margin-top:28px}.n{font-size:13px;opacity:.8}</style></head><body>
+<h1>Rapport Spike – protocole spike_v5_all (5 variables × 3 consignes)</h1>
+<p>Charge un ou plusieurs JSON de sessions (export participant ou export Apps Script) :</p>
+<input type="file" id="f" multiple accept=".json"> <button id="u">Ou : charger depuis l'URL Apps Script</button>
+<div id="out"></div><div id="btn"></div>
+<script>
+const LONG=3500,VL=20000,PROTO='spike_v5_all',ORDER=['attention','preference','click_intention'],
+ LAB={attention:'Attention',preference:'Préférence',click_intention:'Intention de clic'},
+ CH={saturation:'Saturation',luma:'Luminance / exposition',contrast:'Contraste global (L*)',mirror:'Latéralité (miroir, texte lisible des 2 côtés)',sharpness:'Netteté / flou'},
+ CORD=['saturation','luma','contrast','mirror','sharpness'],STRONG={saturation:'sat_plus',luma:'luma_plus',contrast:'contrast_plus',mirror:'mirror',sharpness:'sharp'},
+ COND=['sat_moins','luma_moins','contrast_moins','blur','base','mirror','sharp','luma_plus','contrast_plus','sat_plus'],
+ NOTE_MIRROR="Condition mirror : montage bilatéral à texte lisible. Chaque miniature est retournée horizontalement (gauche ↔ droite) et le texte incrusté (bandeau « IL PENSE ÊTRE INVISIBLE », plaque « FEMMES ») est remis à l'endroit sous Photoshop (retouche manuelle, source manual_photoshop) ; la paire base / mirror affiche donc un texte lisible des deux côtés, ce qui élimine le biais d'illisibilité d'un texte inversé. Limites : visages, pictogrammes et éléments directionnels restent inversés (c'est la manipulation étudiée) ; la retouche est manuelle donc non reproductible par script (fichiers sources et empreintes SHA-256 dans manifest.json) ; l'invariance n'est plus strictement exacte puisque le texte change de position (log_stimuli.csv, mirror vs base : luminance −0,007 à +0,004 sur 255, ratio RMS 0,9997 à 1,000, saturation HSV ±0,0001).",
+ NOTE_STAT="Les tests binomiaux (contre 50 %) traitent chaque essai valide comme indépendant : un même participant répond à plusieurs essais, donc les p sont indicatifs (anti-conservateurs). Confirmer avec un modèle logistique mixte (participant, miniature) sur l'export CSV. Holm appliqué à l'ensemble des tests binomiaux de ce rapport.";
+const med=a=>{if(!a.length)return NaN;a=[...a].sort((x,y)=>x-y);const m=a.length>>1;return a.length%2?a[m]:(a[m-1]+a[m])/2},mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:NaN,
+ f=x=>isNaN(x)?'—':Math.round(x*10)/10,pct=(n,d)=>d?(100*n/d).toFixed(1)+' %':'—',pf=p=>isNaN(p)?'—':p<0.001?'<0.001':p.toFixed(3),num=s=>(String(s).match(/\d+$/)||[s])[0];
+const LF=[0];const lf=n=>{while(LF.length<=n)LF.push(LF[LF.length-1]+Math.log(LF.length));return LF[n]};
+function binomP(k,n){if(!n)return NaN;const lp=i=>lf(n)-lf(i)-lf(n-i)-n*Math.LN2,l0=lp(k);let p=0;for(let i=0;i<=n;i++){const l=lp(i);if(l<=l0+1e-9)p+=Math.exp(l)}return Math.min(1,p)}
+function erf(x){const s=x<0?-1:1;x=Math.abs(x);const t=1/(1+0.3275911*x);return s*(1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-0.284496736)*t+0.254829592)*t*Math.exp(-x*x))}
+const Phi=z=>0.5*(1+erf(z/Math.SQRT2));
+function wilcox(P){const d=P.map(([a,b])=>a-b).filter(x=>x!==0),n=d.length;if(n<6)return{n:P.length,p:NaN};
+ const o=d.map((v,i)=>[Math.abs(v),i]).sort((a,b)=>a[0]-b[0]),rk=Array(n);let tie=0;
+ for(let i=0;i<n;){let j=i;while(j<n&&o[j][0]===o[i][0])j++;const r=(i+j+1)/2;for(let k=i;k<j;k++)rk[o[k][1]]=r;const t=j-i;tie+=t**3-t;i=j}
+ const W=d.reduce((s,v,i)=>s+(v>0?rk[i]:0),0),m=n*(n+1)/4,sd=Math.sqrt(n*(n+1)*(2*n+1)/24-tie/48),z=(Math.abs(W-m)-0.5)/sd;return{n:P.length,p:Math.min(1,2*(1-Phi(Math.max(0,z))))}}
+function holm(list){const o=list.filter(x=>!isNaN(x.p)).sort((a,b)=>a.p-b.p),m=o.length;let run=0;o.forEach((x,i)=>{run=Math.max(run,Math.min(1,(m-i)*x.p));x.padj=run});list.forEach(x=>{if(isNaN(x.p))x.padj=NaN})}
+document.getElementById('f').onchange=async e=>{let all=[];for(const fl of e.target.files){const j=JSON.parse(await fl.text());all.push(...(Array.isArray(j)?j:[j]))}go(all)};
+document.getElementById('u').onclick=async()=>{const u=prompt("URL Apps Script /exec avec ?key=...  (ajouter &protocol=spike_v5_all)");if(u)go(await (await fetch(u)).json())};
+function go(all){
+ const M=new Map();all.forEach(s=>{const o=M.get(s.session_id);if(!o||(s.rows||[]).length>=(o.rows||[]).length)M.set(s.session_id,s)});
+ const allS=[...M.values()],sess=allS.filter(s=>s.protocol===PROTO),other=allS.length-sess.length;
+ const strongOf=r=>{const st=STRONG[r.characteristic];return(r.left_cond===st||r.right_cond===st)?(r.chosen_cond===st?1:0):''};
+ const rows=sess.flatMap(s=>(s.rows||[]).map(r=>({protocol:s.protocol,participant_id:s.participant_id,session_id:s.session_id,variable:r.characteristic,consigne:r.block,item:r.item,
+  left_cond:r.left_cond,right_cond:r.right_cond,chosen_cond:r.chosen_cond,strong_chosen:strongOf(r),rt_ms:r.rt_ms,flag:r.flag,
+  session_status:s.status,block_index:r.block_index,trial_index:r.trial_index,chosen_side:r.chosen_side,tab_hidden:r.tab_hidden,pair_id:r.pair_id,task_order:(s.task_order||[]).join('>')})));
+ const complete=sess.filter(s=>s.status==='complete'),valid=r=>r.session_status==='complete'&&r.flag==='valid';
+ const vars=CORD.filter(v=>rows.some(r=>r.variable===v)),tasks=ORDER.filter(t=>rows.some(r=>r.consigne===t)),lb=t=>LAB[t]||t;
+ const condsOf=v=>COND.filter(c=>rows.some(r=>r.variable===v&&(r.left_cond===c||r.right_cond===c)));
+ const pres=(R,c)=>R.filter(r=>r.left_cond===c||r.right_cond===c);
+ let md=`# Rapport Spike – ${PROTO}\n\n`,h='';
+ const T=(title,head,body)=>{md+=`## ${title}\n\n| ${head.join(' | ')} |\n|${head.map(_=>'---').join('|')}|\n`+body.map(r=>`| ${r.join(' | ')} |`).join('\n')+'\n\n';
+  h+=`<h2>${title}</h2><table><tr>${head.map(x=>`<th>${x}</th>`).join('')}</tr>${body.map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</table>`};
+ const P=t=>{md+=`> ${t}\n\n`;h+=`<p class="n">${t}</p>`};
+ // tests binomiaux (global, pour Holm)
+ const B=[];vars.forEach(v=>tasks.forEach(t=>condsOf(v).forEach(c=>{const R=pres(rows.filter(r=>valid(r)&&r.variable===v&&r.consigne===t),c),k=R.filter(r=>r.chosen_cond===c).length;B.push({key:`${v}|${t}|${c}`,n:R.length,k,p:binomP(k,R.length)})})));
+ holm(B);const BM=Object.fromEntries(B.map(x=>[x.key,x]));
+ T('1. Participants et essais',['Indicateur','Valeur'],[['Sessions spike_v5_all',sess.length],['Sessions d\'un autre protocole (exclues)',other],['Sessions complètes (retenues)',complete.length],
+  ['Sessions interrompues / quittées',sess.length-complete.length],['Essais bruts',rows.length],['Essais valides (session complète, 200–'+LONG+' ms, onglet actif)',rows.filter(valid).length],
+  ['Essais longs (>'+LONG+' ms)',rows.filter(r=>r.flag==='long').length],['Essais très longs (≥'+VL+' ms)',rows.filter(r=>r.flag==='very_long').length],
+  ['Anticipations (<200 ms)',rows.filter(r=>r.flag==='anticipation').length],['Onglet quitté',rows.filter(r=>r.flag==='tab_hidden').length],['Essais de sessions non complètes',rows.filter(r=>r.session_status!=='complete').length]]);
+ T('1b. Flags par variable (tous essais)',['Variable','valid','long','very_long','anticipation','tab_hidden','n'],vars.map(v=>{const R=rows.filter(r=>r.variable===v);return [CH[v],...['valid','long','very_long','anticipation','tab_hidden'].map(k=>`${R.filter(r=>r.flag===k).length} (${pct(R.filter(r=>r.flag===k).length,R.length)})`),R.length]}));
+ const medPart=(R,pred)=>{const g={};R.filter(pred).forEach(r=>(g[r.participant_id]=g[r.participant_id]||[]).push(r.rt_ms));return Object.fromEntries(Object.entries(g).map(([k,a])=>[k,med(a)]))};
+ vars.forEach((v,vi)=>{const cs=condsOf(v),V=rows.filter(r=>r.variable===v);
+  T(`${vi+2}. ${CH[v]} – taux de sélection par condition (essais valides)`,['Consigne',...cs.map(c=>c+' (choisie / présentée)'),'n essais'],
+   tasks.map(t=>{const R=V.filter(r=>valid(r)&&r.consigne===t);return [lb(t),...cs.map(c=>{const p=pres(R,c).length,k=R.filter(r=>r.chosen_cond===c).length;return `${pct(k,p)} (${k}/${p})`}),R.length]}));
+  T(`${vi+2}a. ${CH[v]} – test binomial exact bilatéral contre 50 %`,['Consigne','Condition','n','k choisie','% choisie','p','p (Holm)'],
+   tasks.flatMap(t=>cs.map(c=>{const x=BM[`${v}|${t}|${c}`];return [lb(t),c,x.n,x.k,pct(x.k,x.n),pf(x.p),pf(x.padj)]})));
+  T(`${vi+2}b. ${CH[v]} – temps de réaction (ms)`,['Consigne','Moy. valides','Méd. valides','Moy. longs (>3500)','Méd. longs','n valides','n longs','n ≥20000'],
+   tasks.map(t=>{const R=V.filter(r=>r.session_status==='complete'&&r.consigne===t),a=R.filter(r=>r.flag==='valid').map(r=>r.rt_ms),l=R.filter(r=>r.rt_ms>LONG).map(r=>r.rt_ms);return [lb(t),f(mean(a)),f(med(a)),f(mean(l)),f(med(l)),a.length,l.length,R.filter(r=>r.rt_ms>=VL).length]}));
+  const c0=cs[0],c1=cs[cs.length-1];
+  T(`${vi+2}c. ${CH[v]} – Wilcoxon signé : RT (médiane par participant) quand ${c0} est choisie vs ${c1}`,['Consigne','n participants appariés','Méd. RT '+c0,'Méd. RT '+c1,'p'],
+   tasks.map(t=>{const R=V.filter(r=>valid(r)&&r.consigne===t),A=medPart(R,r=>r.chosen_cond===c0),Bm=medPart(R,r=>r.chosen_cond===c1),ids=Object.keys(A).filter(k=>k in Bm),w=wilcox(ids.map(k=>[A[k],Bm[k]]));
+    return [lb(t),ids.length,f(med(ids.map(k=>A[k]))),f(med(ids.map(k=>Bm[k]))),pf(w.p)]}));
+  const items=[...new Set(V.map(r=>r.item))].sort((a,b)=>num(a)-num(b)),st=STRONG[v];
+  T(`${vi+2}d. ${CH[v]} – par miniature : % de choix de « ${st} » quand elle est présentée (valides)`,['Miniature',...tasks.map(lb)],
+   items.map(it=>[it,...tasks.map(t=>{const R=pres(V.filter(r=>valid(r)&&r.consigne===t&&r.item===it),st),k=R.filter(r=>r.chosen_cond===st).length;return `${pct(k,R.length)} (${k}/${R.length})`})]));
+  const G={};V.filter(valid).forEach(r=>{const k=r.session_id+'|'+r.pair_id;(G[k]=G[k]||{l:r.left_cond,r:r.right_cond})[r.consigne]=r.chosen_cond});
+  const gs=Object.values(G),full=gs.filter(g=>ORDER.every(t=>g[t])),BP=[[0,1],[0,2],[1,2]].map(([i,j])=>[ORDER[i],ORDER[j]]),same=g=>g[ORDER[0]]===g[ORDER[1]]&&g[ORDER[1]]===g[ORDER[2]];
+  T(`${vi+2}e. ${CH[v]} – concordance / divergence entre consignes (valides, participant × paire)`,['Comparaison','n appariés','Concordance','Divergence'],
+   [...BP.map(([a,b])=>{const g=gs.filter(x=>x[a]&&x[b]),ag=g.filter(x=>x[a]===x[b]).length;return [lb(a)+' ↔ '+lb(b),g.length,pct(ag,g.length),pct(g.length-ag,g.length)]}),['Les 3 consignes',full.length,pct(full.filter(same).length,full.length),pct(full.filter(g=>!same(g)).length,full.length)]]);
+  T(`${vi+2}f. ${CH[v]} – par condition : nombre de consignes (sur 3) où elle est choisie`,['Condition','n paires complètes','3 sur 3','2 sur 3','1 sur 3','0 sur 3'],
+   cs.map(c=>{const g=full.filter(x=>x.l===c||x.r===c),k=x=>ORDER.filter(t=>x[t]===c).length;return [c,g.length,...[3,2,1,0].map(n=>pct(g.filter(x=>k(x)===n).length,g.length))]}));
+  if(v==='mirror')P('Limite méthodologique : '+NOTE_MIRROR)});
+ const pp={};ORDER.forEach(t=>pp[t]=medPart(rows.filter(valid),r=>r.consigne===t));
+ T('Comparaison des consignes – Wilcoxon signé sur la médiane de RT par participant (toutes variables)',['Comparaison','n participants','Méd. RT 1','Méd. RT 2','p'],
+  [[0,1],[0,2],[1,2]].map(([i,j])=>{const a=ORDER[i],b=ORDER[j],ids=Object.keys(pp[a]||{}).filter(k=>pp[b]&&k in pp[b]),w=wilcox(ids.map(k=>[pp[a][k],pp[b][k]]));return [lb(a)+' vs '+lb(b),ids.length,f(med(ids.map(k=>pp[a][k]))),f(med(ids.map(k=>pp[b][k]))),pf(w.p)]}));
+ const oc={};complete.forEach(s=>{const o=(s.task_order||[]).join('>');oc[o]=(oc[o]||0)+1});
+ T('Effet d\'ordre – ordre des consignes (sessions complètes)',['task_order','Sessions'],Object.entries(oc));
+ T('Effet d\'ordre – RT médian (valides) selon la position de la consigne',['Consigne','Position 1','Position 2','Position 3'],tasks.map(t=>[lb(t),...[0,1,2].map(p=>{const R=rows.filter(r=>valid(r)&&r.consigne===t&&r.task_order.split('>')[p]===t);return `${f(med(R.map(r=>r.rt_ms)))} (n=${R.length})`})]));
+ T('Biais de position (valides)',['Variable','% gauche','% droite','n'],vars.map(v=>{const R=rows.filter(r=>valid(r)&&r.variable===v);return [CH[v],pct(R.filter(r=>r.chosen_side==='left').length,R.length),pct(R.filter(r=>r.chosen_side==='right').length,R.length),R.length]}));
+ P(NOTE_STAT);P('strong_chosen (export) : 1 si la condition « forte » de la variable ('+Object.entries(STRONG).map(([k,v])=>k+'='+v).join(', ')+') est choisie, 0 si l\'autre condition de la paire est choisie, vide si la paire ne contient pas la condition forte.');
+ document.getElementById('out').innerHTML=h;
+ const b=document.getElementById('btn');b.innerHTML='<button id="m">Synthèse Markdown</button><button id="c">Essais empilés CSV</button><button id="j">Essais empilés JSON</button>';
+ const dl=(n,t,mm)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:mm}));a.download=n;a.click()},COLS=['protocol','participant_id','session_id','variable','consigne','item','left_cond','right_cond','chosen_cond','strong_chosen','rt_ms','flag','session_status','block_index','trial_index','chosen_side','tab_hidden','pair_id','task_order'];
+ document.getElementById('m').onclick=()=>dl('synthese_spike_v5_all.md',md,'text/markdown');
+ document.getElementById('c').onclick=()=>dl('essais_empiles_spike_v5_all.csv',[COLS.join(','),...rows.map(r=>COLS.map(k=>JSON.stringify(r[k]??'')).join(','))].join('\n'),'text/csv');
+ document.getElementById('j').onclick=()=>dl('essais_empiles_spike_v5_all.json',JSON.stringify(rows.map(r=>Object.fromEntries(COLS.map(k=>[k,r[k]]))),null,1),'application/json');
+}
+</script></body></html>

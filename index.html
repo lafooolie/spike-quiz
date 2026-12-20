@@ -1,0 +1,128 @@
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Étude – perception des miniatures (V5)</title>
+<style>
+:root{--bg:#fff;--fg:#1a1a1a;--mut:#666;--ac:#2557d6;--bd:#ddd}
+@media(prefers-color-scheme:dark){:root{--bg:#16181c;--fg:#eee;--mut:#aaa;--ac:#6d9bff;--bd:#333}}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+main{max-width:900px;margin:auto;padding:20px}
+main.full{max-width:none;margin:0;padding:6px 2vw;min-height:100dvh;box-sizing:border-box;display:flex;flex-direction:column}
+:root{--hdr:120px}@media(max-height:520px){:root{--hdr:78px}}
+button{font:inherit;padding:10px 18px;border:1px solid var(--ac);background:var(--ac);color:#fff;border-radius:8px;cursor:pointer;margin:4px 4px 4px 0}
+button.s{background:none;color:var(--ac)}
+#zone{flex:1;display:flex;align-items:center;justify-content:center;min-height:0}
+.pair{display:flex;gap:2vw;justify-content:center;align-items:center;width:100%}
+.card{width:min(46vw,calc((100dvh - var(--hdr))*16/9));aspect-ratio:16/9;border-radius:14px;overflow:hidden;cursor:pointer;background:#000;transition:transform .15s ease,box-shadow .15s ease}
+@media (max-aspect-ratio:1/1){.pair{flex-direction:column;gap:2dvh}.card{width:min(94vw,calc((100dvh - var(--hdr) - 2dvh)/2*16/9))}}
+.card:hover{transform:scale(1.015);box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.card img{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+.small{font-size:13px;color:var(--mut)}.box{border:1px solid var(--bd);border-radius:8px;padding:12px;margin:12px 0}
+#task,.task{font-size:clamp(16px,2.2vw,24px);font-weight:600;text-align:center;margin:6px 0}#fix{text-align:center;font-size:48px;height:60px}
+label{display:block;margin:8px 0}textarea,select{width:100%;font:inherit}
+</style></head><body><main id="app"></main>
+<script>
+const CFG={MANIFEST:'stimuli/manifest.json',STIM:'stimuli/',ENDPOINT:'https://script.google.com/macros/s/AKfycbwMQbwbQ6AZIHPPjkULfdVq5IE6nB6-DAsmNieflyse1p8_QeTfQ9wE1wtlD3f0xIu4/exec' /* URL Apps Script /exec */,
+ LONG:3500,VERY_LONG:20000,MIN:200,ITI:600,KEY:'thumbexp_v5_all',VERSION:'V5',PROTOCOL:'spike_v5_all',
+ STRUCTURE:'mixed' /* 3 blocs de consigne, les 5 variables mélangées dans chaque bloc ; ou 'by_characteristic' (5 séries × 3 consignes) */,
+ SUBSET_PER_CELL:2 /* miniatures tirées par type de paire et par variable : 6 paires par variable, 90 essais, ~5-6 min ; 'all' = toutes les paires (234 essais) */,
+ MIRROR_FAIR_PAIR_ONLY:true /* équité de mirror : la paire base / mirror n'est proposée que si le texte est lisible (ou absent) des deux côtés ; exclue si le manifest est en mode 'flip_pur_avec_texte' (texte inversé d'un seul côté) */,
+ MIRROR_EXCLUDE_ITEMS:[] /* ex. ['minia_litsu_5'] : miniatures écartées de la variable mirror */,
+ COUNTERBALANCE_BLOCKS:true /* by_characteristic : ordre aléatoire des 5 variables */, COUNTERBALANCE_TASKS:false /* true : ordre aléatoire des 3 consignes */};
+const TASKS={attention:"Clique sur la miniature qui attire le plus ton regard.",preference:"Clique sur la miniature que tu aimes le plus.",click_intention:"Sur laquelle aurais-tu le plus tendance à cliquer ?"};
+const TASK_ORDER=['attention','preference','click_intention'];
+const $=s=>document.querySelector(s),app=$('#app');
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const uid=()=>crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)+Date.now();
+let S=null,man=null,t0=null,hidden=false,quitted=false;
+const save=()=>{if(quitted)return;try{localStorage.setItem(CFG.KEY,JSON.stringify(S))}catch(e){}};
+document.addEventListener('visibilitychange',()=>{if(document.hidden)hidden=true});
+function post(o){if(quitted||!CFG.ENDPOINT||!o)return;const {trials,...rest}=o,body=JSON.stringify(rest);
+ try{fetch(CFG.ENDPOINT,{method:'POST',mode:'no-cors',keepalive:body.length<60000,body}).catch(()=>{})}catch(e){}}
+function push(){post(S)}
+function flush(){if(quitted||!CFG.ENDPOINT||!navigator.onLine)return;try{post(JSON.parse(localStorage.getItem(CFG.KEY)||'null'));JSON.parse(localStorage.getItem(CFG.KEY+'_old')||'[]').forEach(post)}catch(e){}}
+addEventListener('online',flush);
+addEventListener('pagehide',()=>{if(S&&!quitted&&S.status==='in_progress'){S.last_pagehide=Date.now();save();push()}});
+const flagOf=(rt,h)=>h?'tab_hidden':rt<CFG.MIN?'anticipation':rt>=CFG.VERY_LONG?'very_long':rt>CFG.LONG?'long':'valid';
+const types=c=>{const T=[],C=c.conditions;for(let i=0;i<C.length;i++)for(let j=i+1;j<C.length;j++)T.push([C[i],C[j]]);return T};
+const itemsFor=c=>c.id==='mirror'?man.items.filter(i=>!CFG.MIRROR_EXCLUDE_ITEMS.includes(i.id)):man.items;
+const prep=m=>{if(CFG.MIRROR_FAIR_PAIR_ONLY&&m.mirror&&m.mirror.mode==='flip_pur_avec_texte')m.characteristics=m.characteristics.filter(c=>c.id!=='mirror');return m};
+const subN=c=>{const t=types(c).length,n=itemsFor(c).length;return t===1?Math.min(n,3*CFG.SUBSET_PER_CELL):Math.min(n,CFG.SUBSET_PER_CELL)};
+const nPairs=c=>CFG.SUBSET_PER_CELL==='all'?itemsFor(c).length*types(c).length:subN(c)*types(c).length;
+const countTrials=()=>man.characteristics.reduce((s,c)=>s+nPairs(c),0)*TASK_ORDER.length;
+function stash(o){const a=JSON.parse(localStorage.getItem(CFG.KEY+'_old')||'[]');a.push(o);localStorage.setItem(CFG.KEY+'_old',JSON.stringify(a))}
+
+function intro(){
+ app.className='';flush();const old=JSON.parse(localStorage.getItem(CFG.KEY)||'null'),n=countTrials();
+ app.innerHTML=`<h1>Étude sur la perception visuelle des miniatures</h1><p class="small">Version ${CFG.VERSION} · protocole ${CFG.PROTOCOL}</p>
+ <div class="box"><p><b>Objectif.</b> Projet de recherche scientifique (cadre ISEF, Behavioral and Social Sciences) sur la perception visuelle et le temps de décision face à des miniatures de vidéos. Tu verras des variantes d'une même miniature (réglages d'image, orientation) et tu choisiras celle qui correspond à la consigne affichée. Il n'y a ni bonne ni mauvaise réponse.</p>
+ <p><b>Durée.</b> ${n} choix, environ ${Math.ceil(n*3.2/60)} à ${Math.ceil(n*4.2/60)} minutes, puis un court questionnaire. Utilise de préférence le Wi‑Fi : les images sont lourdes (plusieurs dizaines de Mo, mises en cache).</p>
+ <p><b>Anonymat.</b> Aucun nom, e-mail, identifiant scolaire ni autre donnée personnelle n'est demandé. Un identifiant aléatoire est généré dans ton navigateur. Sont enregistrés : tes choix, tes temps de réaction, tes réponses au questionnaire, le type d'appareil/navigateur et la taille de l'écran. L'application n'enregistre aucune adresse IP (l'hébergeur du site peut conserver des journaux techniques standards, hors du contrôle du projet).</p>
+ <p><b>Participation volontaire.</b> Tu peux quitter à tout moment avec le bouton « Quitter » : les données locales de ta session en cours sont effacées et plus rien n'est envoyé. Les réponses déjà envoyées avant ton départ peuvent être supprimées sur demande, avec ton identifiant anonyme. <b>Participants mineurs :</b> l'accord d'un parent ou responsable est requis avant de participer.</p>
+ <p class="small"><b>Transparence.</b> Étude menée dans le respect des règles éthiques ISEF pour la recherche impliquant des participants humains. Des assistants d'IA ont été utilisés pour aider à écrire le code des outils (documenté dans le carnet de recherche) ; ils n'ont pas accès aux participants. Les données brutes sont conservées intactes ; les analyses utilisent des données filtrées selon des critères annoncés (essais &gt; ${CFG.LONG} ms, ≥ ${CFG.VERY_LONG} ms, anticipations &lt; ${CFG.MIN} ms, onglet quitté, sessions interrompues).</p></div>
+ ${old&&old.status==='in_progress'&&old.protocol===CFG.PROTOCOL?`<div class="box">Une session interrompue a été trouvée. <button id="res">Reprendre</button><button class="s" id="drop">Recommencer (la session interrompue est conservée comme interrompue)</button></div>`:''}
+ <label><input type="checkbox" id="ok"> J'ai lu ces informations, je participe volontairement et, si j'ai moins de 18 ans, j'ai l'accord d'un parent ou responsable.</label>
+ <button id="go">Commencer</button>`;
+ if($('#res')){$('#res').onclick=()=>{S=old;S.resumed=(S.resumed||0)+1;run()};$('#drop').onclick=()=>{old.status='interrupted';stash(old);post(old);localStorage.removeItem(CFG.KEY);intro()}}
+ $('#go').onclick=()=>{if(!$('#ok').checked)return alert("Merci de cocher la case de consentement.");start()}}
+
+function chosen(c){const T=types(c),mk=(it,a,b)=>({item:it.id,a,b,fa:it.files[a],fb:it.files[b]});
+ if(CFG.SUBSET_PER_CELL==='all')return itemsFor(c).flatMap(it=>T.map(([a,b])=>mk(it,a,b)));
+ const S=subN(c);let q=[];const take=()=>{const got=[];while(got.length<S){if(!q.length)q=shuf(itemsFor(c));const it=q.shift();if(!got.includes(it))got.push(it)}return got};
+ return T.flatMap(([a,b])=>take().map(it=>mk(it,a,b)))}   // chaque type de paire reçoit S miniatures distinctes, tirage équilibré entre miniatures
+function start(){
+ try{post(JSON.parse(localStorage.getItem(CFG.KEY)||'null'))}catch(e){}
+ const ids=man.characteristics.map(c=>c.id),cO=CFG.COUNTERBALANCE_BLOCKS?shuf(ids):ids,tO=CFG.COUNTERBALANCE_TASKS?shuf(TASK_ORDER):TASK_ORDER,sel={};
+ man.characteristics.forEach(c=>sel[c.id]=chosen(c));
+ const trials=[],T_=(c,t,si,k,p,intro,series)=>{const sw=Math.random()<.5;return{char:c,task:t,seg:si,k,pair_id:`${c}|${p.item}|${p.a}-${p.b}`,item:p.item,left:sw?p.b:p.a,right:sw?p.a:p.b,lf:sw?p.fb:p.fa,rf:sw?p.fa:p.fb,intro,series}};
+ if(CFG.STRUCTURE==='mixed')tO.forEach((t,si)=>shuf(ids.flatMap(c=>sel[c].map(p=>[c,p]))).forEach(([c,p],k)=>trials.push(T_(c,t,si,k,p,k===0,null))));
+ else cO.forEach((c,ci)=>tO.forEach((t,ti)=>shuf(sel[c]).forEach((p,k)=>trials.push(T_(c,t,ci*tO.length+ti,k,p,k===0,ci+1)))));
+ S={v:5,protocol:CFG.PROTOCOL,app_version:CFG.VERSION,session_id:uid(),participant_id:'P-'+uid().slice(0,8),consent:true,consent_ts:new Date().toISOString(),
+  started:new Date().toISOString(),status:'in_progress',params:man.params,stim_mirror:man.mirror?{mode:man.mirror.mode,paire:man.mirror.paire}:null,mirror_excluded:CFG.MIRROR_EXCLUDE_ITEMS,structure:CFG.STRUCTURE,subset_per_cell:CFG.SUBSET_PER_CELL,block_order:CFG.STRUCTURE==='mixed'?['mixed']:cO,task_order:tO,
+  n_trials:trials.length,trials,idx:0,rows:[],questionnaire:null,ua:navigator.userAgent,screen:[screen.width,screen.height],dpr:devicePixelRatio};
+ save();push();run()}
+
+function instr(T){app.className='';app.innerHTML=`<div class="box">${T.series?`<p class="small">Série ${T.series} / ${S.block_order.length}</p>`:''}<h2>Consigne</h2><p class="task">${TASKS[T.task]}</p><p class="small">Clique rapidement, sans trop réfléchir : la paire s'affichera après une croix.</p><button id="n">Compris</button> <button class="s" id="q">Quitter</button></div>`;
+ $('#n').onclick=()=>{T._seen=1;save();run()};$('#q').onclick=quit}
+function quit(){if(!confirm("Quitter l'étude ? Les données locales de cette session seront effacées et plus rien ne sera envoyé."))return;
+ app.className='';quitted=true;const pid=S&&S.participant_id;try{localStorage.removeItem(CFG.KEY)}catch(e){}S=null;
+ app.innerHTML=`<h2>Merci</h2><p>Tu as quitté l'étude : les données locales de cette session ont été effacées et plus rien ne sera envoyé.</p><p class="small">Si des réponses avaient déjà été envoyées avant ton départ (envoi tous les 12 essais), tu peux demander leur suppression au chercheur avec ton identifiant anonyme : <b>${pid}</b>.</p><button id="r">Retour à l'accueil</button>`;
+ $('#r').onclick=()=>location.reload()}
+
+function run(){
+ if(S.idx>=S.trials.length)return questionnaire();
+ const T=S.trials[S.idx];if(T.intro&&!T._seen)return instr(T);
+ app.className='full';app.innerHTML=`<div id="task">${TASKS[T.task]}</div><div id="zone"><div id="fix">+</div></div><div class="small" style="text-align:right">${S.idx+1}/${S.trials.length} <button class="s" id="q">Quitter</button></div>`;
+ $('#q').onclick=quit;setTimeout(()=>show(T),CFG.ITI);
+ const N=S.trials[S.idx+1];if(N){new Image().src=CFG.STIM+N.lf;new Image().src=CFG.STIM+N.rf}}
+async function show(T){
+ const L=new Image(),R=new Image();L.src=CFG.STIM+T.lf;R.src=CFG.STIM+T.rf;
+ try{await Promise.all([L.decode(),R.decode()])}catch(e){}
+ if(!L.naturalWidth||!R.naturalWidth){app.className='';app.innerHTML='<div class="box"><h2>Images introuvables</h2><p>Le dossier <b>stimuli</b> n\'est pas à côté de cette page. Si tu as ouvert le fichier depuis le .zip, <b>extrais d\'abord tout le zip</b> (clic droit → Extraire tout), puis rouvre la page depuis le dossier extrait.</p></div>';return}
+ $('#fix').outerHTML='<div class="pair" id="pair"></div>';const p=$('#pair');
+ const wrap=im=>{const d=document.createElement('div');d.className='card';d.append(im);return d},WL=wrap(L),WR=wrap(R);p.append(WL,WR);
+ hidden=document.hidden;
+ requestAnimationFrame(()=>requestAnimationFrame(()=>{t0=performance.now();T.shown_ts=Date.now()}));
+ [WL,WR].forEach((el,i)=>el.onclick=()=>{if(t0===null)return;const rt=Math.round(performance.now()-t0);t0=null;answer(T,i?'right':'left',rt)})}
+function answer(T,side,rt){
+ S.rows.push({characteristic:T.char,block:T.task,block_index:T.seg,trial_index:S.idx,pair_id:T.pair_id,item:T.item,left_cond:T.left,right_cond:T.right,
+  chosen_side:side,chosen_cond:side==='left'?T.left:T.right,rt_ms:rt,flag:flagOf(rt,hidden),tab_hidden:hidden,shown_ts:T.shown_ts});
+ S.idx++;save();if(S.idx%12===0)push();run()}
+function questionnaire(){
+ app.className='';app.innerHTML=`<h2>Questionnaire final</h2>
+ <label>Ressenti général : qu'est-ce qui attirait ton regard ou guidait tes choix ?<textarea id="q1" rows="3"></textarea></label>
+ <label>Connaissais-tu le créateur / les vidéos ?<select id="q2"><option value="">—</option><option>Non</option><option>De vue</option><option>Je regarde parfois</option><option>Je suis abonné·e</option></select></label>
+ <label>Les différences entre les images d'une même paire étaient-elles perceptibles ?<select id="q3"><option value="">—</option><option>Non</option><option>Un peu</option><option>Oui, clairement</option></select></label>
+ <label>Écran utilisé<select id="q4"><option value="">—</option><option>Téléphone</option><option>Tablette</option><option>Ordinateur</option></select></label>
+ <button id="f">Terminer</button>`;
+ $('#f').onclick=()=>{S.questionnaire={ressenti:$('#q1').value,familiarite:$('#q2').value,difference_percue:$('#q3').value,ecran:$('#q4').value};
+  S.status='complete';S.ended=new Date().toISOString();save();push();end()}}
+function end(){
+ app.className='';app.innerHTML=`<h2>Merci pour ta participation !</h2><p>Identifiant anonyme : <b>${S.participant_id}</b> · Version ${CFG.VERSION} · ${S.protocol}</p>
+ <div class="box"><b>À propos de l'étude.</b> Les images étaient des variantes d'une même miniature, modifiées sur la saturation, la luminosité, le contraste, l'orientation (miroir) ou la netteté, afin d'étudier ce qui attire le regard, ce qui plaît et ce sur quoi on clique. Aucune variante n'était « attendue » : il n'y avait pas de bonne réponse.</div>
+ <p class="small">${CFG.ENDPOINT?(navigator.onLine?'Tes réponses ont été envoyées automatiquement.':'Hors ligne : tes réponses seront envoyées automatiquement dès le retour de la connexion (rouvre cette page si besoin).'):'Mode test / sans serveur : tu peux télécharger tes données.'}</p>
+ <button id="j" class="s">Télécharger JSON</button><button id="c" class="s">Télécharger CSV</button>`;
+ const {trials,...D}=S;
+ $('#j').onclick=()=>dl(`${S.participant_id}_${S.protocol}.json`,JSON.stringify(D,null,1),'application/json');
+ $('#c').onclick=()=>{const R=S.rows.map(r=>({session_id:S.session_id,participant_id:S.participant_id,protocol:S.protocol,...r})),k=Object.keys(R[0]||{});dl(`${S.participant_id}_${S.protocol}.csv`,[k.join(','),...R.map(r=>k.map(x=>JSON.stringify(r[x]??'')).join(','))].join('\n'),'text/csv')}}
+function dl(n,t,m){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:m}));a.download=n;a.click()}
+fetch(CFG.MANIFEST).then(r=>r.json()).then(m=>{man=prep(m);intro()}).catch(()=>app.innerHTML='<p>Impossible de charger stimuli/manifest.json (lancer make_all_variants.py, et servir le dossier via http ou utiliser index_local.html).</p>');
+</script></body></html>

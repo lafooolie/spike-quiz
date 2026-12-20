@@ -1,0 +1,700 @@
+{
+ "protocol": "spike_v5_all",
+ "params": {
+  "sat_delta": 0.3,
+  "luma_delta": 0.12,
+  "contrast_delta": 0.15,
+  "blur_radius": 0.85,
+  "sharp_amount": 0.65,
+  "sharp_radius": 1.0
+ },
+ "characteristics": [
+  {
+   "id": "saturation",
+   "conditions": [
+    "sat_moins",
+    "base",
+    "sat_plus"
+   ]
+  },
+  {
+   "id": "luma",
+   "conditions": [
+    "luma_moins",
+    "base",
+    "luma_plus"
+   ]
+  },
+  {
+   "id": "contrast",
+   "conditions": [
+    "contrast_moins",
+    "base",
+    "contrast_plus"
+   ]
+  },
+  {
+   "id": "mirror",
+   "conditions": [
+    "base",
+    "mirror"
+   ]
+  },
+  {
+   "id": "sharpness",
+   "conditions": [
+    "blur",
+    "base",
+    "sharp"
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "minia_litsu_1",
+   "files": {
+    "base": "minia_litsu_1__base.png",
+    "sat_moins": "minia_litsu_1__sat_moins.png",
+    "sat_plus": "minia_litsu_1__sat_plus.png",
+    "luma_moins": "minia_litsu_1__luma_moins.png",
+    "luma_plus": "minia_litsu_1__luma_plus.png",
+    "contrast_moins": "minia_litsu_1__contrast_moins.png",
+    "contrast_plus": "minia_litsu_1__contrast_plus.png",
+    "mirror": "minia_litsu_1__mirror.png",
+    "blur": "minia_litsu_1__blur.png",
+    "sharp": "minia_litsu_1__sharp.png"
+   }
+  },
+  {
+   "id": "minia_litsu_2",
+   "files": {
+    "base": "minia_litsu_2__base.png",
+    "sat_moins": "minia_litsu_2__sat_moins.png",
+    "sat_plus": "minia_litsu_2__sat_plus.png",
+    "luma_moins": "minia_litsu_2__luma_moins.png",
+    "luma_plus": "minia_litsu_2__luma_plus.png",
+    "contrast_moins": "minia_litsu_2__contrast_moins.png",
+    "contrast_plus": "minia_litsu_2__contrast_plus.png",
+    "mirror": "minia_litsu_2__mirror.png",
+    "blur": "minia_litsu_2__blur.png",
+    "sharp": "minia_litsu_2__sharp.png"
+   }
+  },
+  {
+   "id": "minia_litsu_3",
+   "files": {
+    "base": "minia_litsu_3__base.png",
+    "sat_moins": "minia_litsu_3__sat_moins.png",
+    "sat_plus": "minia_litsu_3__sat_plus.png",
+    "luma_moins": "minia_litsu_3__luma_moins.png",
+    "luma_plus": "minia_litsu_3__luma_plus.png",
+    "contrast_moins": "minia_litsu_3__contrast_moins.png",
+    "contrast_plus": "minia_litsu_3__contrast_plus.png",
+    "mirror": "minia_litsu_3__mirror.png",
+    "blur": "minia_litsu_3__blur.png",
+    "sharp": "minia_litsu_3__sharp.png"
+   }
+  },
+  {
+   "id": "minia_litsu_4",
+   "files": {
+    "base": "minia_litsu_4__base.png",
+    "sat_moins": "minia_litsu_4__sat_moins.png",
+    "sat_plus": "minia_litsu_4__sat_plus.png",
+    "luma_moins": "minia_litsu_4__luma_moins.png",
+    "luma_plus": "minia_litsu_4__luma_plus.png",
+    "contrast_moins": "minia_litsu_4__contrast_moins.png",
+    "contrast_plus": "minia_litsu_4__contrast_plus.png",
+    "mirror": "minia_litsu_4__mirror.png",
+    "blur": "minia_litsu_4__blur.png",
+    "sharp": "minia_litsu_4__sharp.png"
+   }
+  },
+  {
+   "id": "minia_litsu_5",
+   "files": {
+    "base": "minia_litsu_5__base.png",
+    "sat_moins": "minia_litsu_5__sat_moins.png",
+    "sat_plus": "minia_litsu_5__sat_plus.png",
+    "luma_moins": "minia_litsu_5__luma_moins.png",
+    "luma_plus": "minia_litsu_5__luma_plus.png",
+    "contrast_moins": "minia_litsu_5__contrast_moins.png",
+    "contrast_plus": "minia_litsu_5__contrast_plus.png",
+    "mirror": "minia_litsu_5__mirror.png",
+    "blur": "minia_litsu_5__blur.png",
+    "sharp": "minia_litsu_5__sharp.png"
+   }
+  },
+  {
+   "id": "minia_litsu_6",
+   "files": {
+    "base": "minia_litsu_6__base.png",
+    "sat_moins": "minia_litsu_6__sat_moins.png",
+    "sat_plus": "minia_litsu_6__sat_plus.png",
+    "luma_moins": "minia_litsu_6__luma_moins.png",
+    "luma_plus": "minia_litsu_6__luma_plus.png",
+    "contrast_moins": "minia_litsu_6__contrast_moins.png",
+    "contrast_plus": "minia_litsu_6__contrast_plus.png",
+    "mirror": "minia_litsu_6__mirror.png",
+    "blur": "minia_litsu_6__blur.png",
+    "sharp": "minia_litsu_6__sharp.png"
+   }
+  }
+ ],
+ "pairs": [
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_1",
+   "a": "sat_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_1",
+   "a": "sat_moins",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_1",
+   "a": "base",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_2",
+   "a": "sat_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_2",
+   "a": "sat_moins",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_2",
+   "a": "base",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_3",
+   "a": "sat_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_3",
+   "a": "sat_moins",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_3",
+   "a": "base",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_4",
+   "a": "sat_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_4",
+   "a": "sat_moins",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_4",
+   "a": "base",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_5",
+   "a": "sat_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_5",
+   "a": "sat_moins",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_5",
+   "a": "base",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_6",
+   "a": "sat_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_6",
+   "a": "sat_moins",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "saturation",
+   "item": "minia_litsu_6",
+   "a": "base",
+   "b": "sat_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_1",
+   "a": "luma_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_1",
+   "a": "luma_moins",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_1",
+   "a": "base",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_2",
+   "a": "luma_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_2",
+   "a": "luma_moins",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_2",
+   "a": "base",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_3",
+   "a": "luma_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_3",
+   "a": "luma_moins",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_3",
+   "a": "base",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_4",
+   "a": "luma_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_4",
+   "a": "luma_moins",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_4",
+   "a": "base",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_5",
+   "a": "luma_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_5",
+   "a": "luma_moins",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_5",
+   "a": "base",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_6",
+   "a": "luma_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_6",
+   "a": "luma_moins",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "luma",
+   "item": "minia_litsu_6",
+   "a": "base",
+   "b": "luma_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_1",
+   "a": "contrast_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_1",
+   "a": "contrast_moins",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_1",
+   "a": "base",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_2",
+   "a": "contrast_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_2",
+   "a": "contrast_moins",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_2",
+   "a": "base",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_3",
+   "a": "contrast_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_3",
+   "a": "contrast_moins",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_3",
+   "a": "base",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_4",
+   "a": "contrast_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_4",
+   "a": "contrast_moins",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_4",
+   "a": "base",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_5",
+   "a": "contrast_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_5",
+   "a": "contrast_moins",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_5",
+   "a": "base",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_6",
+   "a": "contrast_moins",
+   "b": "base"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_6",
+   "a": "contrast_moins",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "contrast",
+   "item": "minia_litsu_6",
+   "a": "base",
+   "b": "contrast_plus"
+  },
+  {
+   "characteristic": "mirror",
+   "item": "minia_litsu_1",
+   "a": "base",
+   "b": "mirror"
+  },
+  {
+   "characteristic": "mirror",
+   "item": "minia_litsu_2",
+   "a": "base",
+   "b": "mirror"
+  },
+  {
+   "characteristic": "mirror",
+   "item": "minia_litsu_3",
+   "a": "base",
+   "b": "mirror"
+  },
+  {
+   "characteristic": "mirror",
+   "item": "minia_litsu_4",
+   "a": "base",
+   "b": "mirror"
+  },
+  {
+   "characteristic": "mirror",
+   "item": "minia_litsu_5",
+   "a": "base",
+   "b": "mirror"
+  },
+  {
+   "characteristic": "mirror",
+   "item": "minia_litsu_6",
+   "a": "base",
+   "b": "mirror"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_1",
+   "a": "blur",
+   "b": "base"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_1",
+   "a": "blur",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_1",
+   "a": "base",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_2",
+   "a": "blur",
+   "b": "base"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_2",
+   "a": "blur",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_2",
+   "a": "base",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_3",
+   "a": "blur",
+   "b": "base"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_3",
+   "a": "blur",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_3",
+   "a": "base",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_4",
+   "a": "blur",
+   "b": "base"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_4",
+   "a": "blur",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_4",
+   "a": "base",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_5",
+   "a": "blur",
+   "b": "base"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_5",
+   "a": "blur",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_5",
+   "a": "base",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_6",
+   "a": "blur",
+   "b": "base"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_6",
+   "a": "blur",
+   "b": "sharp"
+  },
+  {
+   "characteristic": "sharpness",
+   "item": "minia_litsu_6",
+   "a": "base",
+   "b": "sharp"
+  }
+ ],
+ "mirror": {
+  "mode": "manual_photoshop_text_upright_both",
+  "paire": [
+   "base",
+   "mirror"
+  ],
+  "source": "manual_photoshop",
+  "logiciel": "Photoscraft (dernière version mise à jour)",
+  "date_retouche": "2026-12-19",
+  "operation": "retournement horizontal de la scène ; textes (bandeau « IL PENSE ÊTRE INVISIBLE », plaque « FEMMES ») remis à l'endroit ; aucune autre retouche",
+  "fichiers": {
+   "minia_litsu_1": {
+    "fichier_source": "minia_litsu_1__mirror.png",
+    "sha256": "6d6520f4ac6d93102fddfec94ba2c5d02392559f9be9f8b7e1b309d369bd13aa",
+    "taille": [
+     1280,
+     720
+    ],
+    "mode": "RGB",
+    "alpha": false,
+    "profil_icc": "sRGB IEC61966-2.1",
+    "source": "manual_photoshop"
+   },
+   "minia_litsu_2": {
+    "fichier_source": "minia_litsu_2__mirror.png",
+    "sha256": "67cf43163205296ca9a8ecb20b15ec23127bfdc3ae00b12d39ac317992b8c618",
+    "taille": [
+     1280,
+     720
+    ],
+    "mode": "RGB",
+    "alpha": false,
+    "profil_icc": "sRGB IEC61966-2.1",
+    "source": "manual_photoshop"
+   },
+   "minia_litsu_3": {
+    "fichier_source": "minia_litsu_3__mirror.png",
+    "sha256": "458ea50636fdbb47406f0ba42c3224ad1b57b875a4d806f635a501d980614b1b",
+    "taille": [
+     1280,
+     720
+    ],
+    "mode": "RGB",
+    "alpha": false,
+    "profil_icc": "aucun profil intégré (sRGB supposé)",
+    "source": "manual_photoshop"
+   },
+   "minia_litsu_4": {
+    "fichier_source": "minia_litsu_4__mirror.png",
+    "sha256": "f96de521a5cc04829b816841551c32100c5ca1dbbd2291c5e2f86e3bd02fa2c7",
+    "taille": [
+     1280,
+     720
+    ],
+    "mode": "RGB",
+    "alpha": false,
+    "profil_icc": "sRGB IEC61966-2.1",
+    "source": "manual_photoshop"
+   },
+   "minia_litsu_5": {
+    "fichier_source": "minia_litsu_5__mirror.png",
+    "sha256": "c4abeef05bae313226dc8e0618dc013f5602039cc502fe8a101247588037bc6e",
+    "taille": [
+     1280,
+     720
+    ],
+    "mode": "RGB",
+    "alpha": false,
+    "profil_icc": "aucun profil intégré (sRGB supposé)",
+    "source": "manual_photoshop"
+   },
+   "minia_litsu_6": {
+    "fichier_source": "minia_litsu_6__mirror.png",
+    "sha256": "0ea0f2503e69a4924db360df6a81da1acd96c4060d7f2f7170c9e7fa5f0891ea",
+    "taille": [
+     1280,
+     720
+    ],
+    "mode": "RGB",
+    "alpha": false,
+    "profil_icc": "sRGB IEC61966-2.1",
+    "source": "manual_photoshop"
+   }
+  },
+  "limite": "Montage bilatéral à texte lisible : le texte est lisible des deux côtés de la paire base / mirror (pas de biais d'illisibilité) ; visages, pictogrammes et éléments directionnels restent inversés ; retouche manuelle non reproductible automatiquement."
+ }
+}
